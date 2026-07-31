@@ -1,31 +1,14 @@
 const jwt = require("jsonwebtoken");
+const AppError = require("../utils/AppError");
 
 module.exports = (req, res, next) => {
-
-    const token =
-        req.header("Authorization");
-
-    if (!token)
-        return res.status(401).json({
-            message: "Access Denied"
-        });
-
-    try {
-
-        const verified =
-            jwt.verify(token,
-            process.env.JWT_SECRET);
-
-        req.user = verified;
-
-        next();
-
-    } catch (err) {
-
-        res.status(401).json({
-            message: "Invalid Token"
-        });
-
-    }
-
+  const header = req.get("Authorization");
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return next(new AppError("Authentication is required", 401));
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    next(new AppError("Invalid or expired token", 401));
+  }
 };
